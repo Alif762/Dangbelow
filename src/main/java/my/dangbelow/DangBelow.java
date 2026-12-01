@@ -26,7 +26,11 @@ public class DangBelow extends JavaPlugin implements Listener {
 
     private static final String OBJ = "dang_below";
 
-    // viewer -> (target -> teks terakhir yang dihantar)
+    // Each step is x1000: K, M, B, T, Q, Qa, Qi, Sx, Sp, Oc, No, Dc
+    private static final String[] SUFFIXES =
+            {"", "K", "M", "B", "T", "Q", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"};
+
+    // viewer -> (target -> last text sent)
     private final Map<UUID, Map<UUID, String>> sent = new HashMap<>();
     private Object eco;
     private Method getBalance;
@@ -34,7 +38,7 @@ public class DangBelow extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         Bukkit.getPluginManager().registerEvents(this, this);
-        // Refresh setiap 1 saat (20 tick)
+        // Refresh every 1 second (20 ticks)
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 20L, 20L);
     }
 
@@ -103,7 +107,7 @@ public class DangBelow extends JavaPlugin implements Listener {
         }
     }
 
-    // ---------- Duit (Vault) ----------
+    // ---------- Money (Vault) ----------
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void hook() {
         try {
@@ -125,10 +129,26 @@ public class DangBelow extends JavaPlugin implements Listener {
         return 0;
     }
 
+    // ---------- Number format: 1.5K, 2.3M, 1T, 4.2Qa ... ----------
     private String fmt(double v) {
-        if (v >= 1_000_000_000) return String.format(Locale.US, "%.1fB", v / 1_000_000_000);
-        if (v >= 1_000_000) return String.format(Locale.US, "%.1fM", v / 1_000_000);
-        if (v >= 1_000) return String.format(Locale.US, "%.1fK", v / 1_000);
-        return String.valueOf((long) v);
+        if (Double.isNaN(v) || Double.isInfinite(v)) return "0";
+        boolean neg = v < 0;
+        double n = Math.abs(v);
+        if (n < 1000) return (neg ? "-" : "") + (long) n;
+
+        int idx = 0;
+        while (n >= 1000 && idx < SUFFIXES.length - 1) {
+            n /= 1000;
+            idx++;
+        }
+
+        String s = String.format(Locale.US, "%.1f", n);
+        // Rounding can give "1000.0", so move up to the next unit
+        if (s.equals("1000.0") && idx < SUFFIXES.length - 1) {
+            s = "1.0";
+            idx++;
+        }
+        if (s.endsWith(".0")) s = s.substring(0, s.length() - 2);
+        return (neg ? "-" : "") + s + SUFFIXES[idx];
     }
-            }
+    }
