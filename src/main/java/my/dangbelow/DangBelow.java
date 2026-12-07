@@ -75,9 +75,12 @@ public class DangBelow extends JavaPlugin implements Listener {
         Map<UUID, String> texts = new HashMap<>();
         for (Player t : Bukkit.getOnlinePlayers()) {
             long shard = shards.getLong("shards." + t.getUniqueId(), 0);
+            int ping = t.getPing();
+            String pc = ping < 100 ? "\u00a7a" : ping < 200 ? "\u00a7e" : "\u00a7c";
             texts.put(t.getUniqueId(),
                     "\u00a7a$ " + fmt(balance(t))
-                            + " \u00a78| \u00a7d\u2726 " + fmt(shard));
+                            + " \u00a78| \u00a7d\u2726 " + fmt(shard)
+                            + " \u00a78| " + pc + ping + "ms");
         }
 
         for (Player viewer : Bukkit.getOnlinePlayers()) {
@@ -143,7 +146,6 @@ public class DangBelow extends JavaPlugin implements Listener {
         }
 
         String s = String.format(Locale.US, "%.1f", n);
-        // Rounding can give "1000.0", so move up to the next unit
         if (s.equals("1000.0") && idx < SUFFIXES.length - 1) {
             s = "1.0";
             idx++;
@@ -151,4 +153,4 @@ public class DangBelow extends JavaPlugin implements Listener {
         if (s.endsWith(".0")) s = s.substring(0, s.length() - 2);
         return (neg ? "-" : "") + s + SUFFIXES[idx];
     }
-    }
+}
